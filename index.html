@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tabula · Questionnaire Tally</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22112%22%20fill=%22%2316181d%22/%3E%3Cg%20stroke=%22%23fff%22%20stroke-width=%2234%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M142%20130v252M214%20130v252M286%20130v252M358%20130v252%22/%3E%3C/g%3E%3Cpath%20d=%22M96%20322L408%20186%22%20stroke=%22%23e0704f%22%20stroke-width=%2234%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#16181d">
+  <meta name="description" content="Tabula: count and summarize paper questionnaires, with charts like Google Forms.">
+  <style>
+    :root {
+      --bg: #f6f6f4;
+      --card: #fff;
+      --tx: #16181d;
+      --mut: #6b7078;
+      --ln: #e6e6e2;
+      --ink: #16181d;
+      --inv: #fff;
+      --soft: #f1f1ee;
+      --in: #fff
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111214;
+      --card: #1a1b1e;
+      --tx: #ececea;
+      --mut: #9a9ea6;
+      --ln: #2c2e33;
+      --ink: #ececea;
+      --inv: #111214;
+      --soft: #222428;
+      --in: #222428;
+      color-scheme: dark
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111214;
+        --card: #1a1b1e;
+        --tx: #ececea;
+        --mut: #9a9ea6;
+        --ln: #2c2e33;
+        --ink: #ececea;
+        --inv: #111214;
+        --soft: #222428;
+        --in: #222428;
+        color-scheme: dark
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--tx);
+      font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased
+    }
+
+    .w {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 28px 16px 80px
+    }
+
+    .w.wide {
+      max-width: 1120px
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+      gap: 14px;
+      align-items: stretch
+    }
+
+    .grid .c {
+      margin: 0;
+      padding: 18px
+    }
+
+    .sm .chart {
+      gap: 14px;
+      margin-top: 10px
+    }
+
+    .sm .lg {
+      min-width: 150px
+    }
+
+    .scroll {
+      max-height: 170px;
+      overflow: auto;
+      margin-top: 10px
+    }
+
+    .sticky {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      padding: 10px 0;
+      margin-bottom: 6px
+    }
+
+    .bar2 {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap
+    }
+
+    .bar2 button {
+      margin: 0
+    }
+
+    .qc .opt {
+      padding: 10px 12px;
+      margin: 6px 0;
+      gap: 12px
+    }
+
+    .qc input {
+      margin-top: 10px
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px
+    }
+
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px
+    }
+
+    .kpi .c {
+      margin: 0;
+      padding: 14px 16px
+    }
+
+    .kv {
+      font-size: 26px;
+      font-weight: 650;
+      letter-spacing: -.02em
+    }
+
+    @media print {
+      :root {
+        --bg: #fff !important;
+        --card: #fff !important;
+        --tx: #000 !important;
+        --mut: #555 !important;
+        --ln: #ddd !important;
+        --ink: #000 !important;
+        --inv: #fff !important;
+        --soft: #f3f3f3 !important
+      }
+
+      .tabs,
+      #th,
+      button,
+      select,
+      .edl,
+      .hint {
+        display: none !important
+      }
+
+      .w,
+      .w.wide {
+        max-width: none;
+        padding: 0
+      }
+
+      .c {
+        break-inside: avoid
+      }
+    }
+
+    dialog {
+      border: 1px solid var(--ln);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--tx);
+      width: min(92vw, 520px);
+      padding: 22px
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, .5)
+    }
+
+    .edl {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--mut);
+      cursor: pointer;
+      text-decoration: underline
+    }
+
+    #ti {
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+      border: 0;
+      background: none;
+      padding: 0;
+      width: 100%;
+      color: var(--tx);
+      outline: none
+    }
+
+    .sub {
+      color: var(--mut);
+      font-size: 13px;
+      margin: 2px 0 18px
+    }
+
+    .tabs {
+      display: flex;
+      gap: 22px;
+      border-bottom: 1px solid var(--ln);
+      overflow-x: auto;
+      margin-bottom: 20px
+    }
+
+    .tabs button {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: 10px 0;
+      color: var(--mut);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .tabs button:hover {
+      color: var(--tx)
+    }
+
+    .tabs button.on {
+      color: var(--tx);
+      border-color: var(--ink);
+      font-weight: 600
+    }
+
+    .c {
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 12px;
+      padding: 22px;
+      margin: 14px 0
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -.01em
+    }
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+      line-height: 1.3
+    }
+
+    .m {
+      color: var(--mut);
+      font-size: 13px
+    }
+
+    .lab {
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: 11px;
+      color: var(--mut);
+      font-weight: 600
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--ln);
+      border-radius: 8px;
+      background: var(--in);
+      color: var(--tx);
+      font: inherit;
+      outline: none
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--ink)
+    }
+
+    textarea {
+      resize: vertical
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8f98' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center
+    }
+
+    select[style*="width:auto"] {
+      padding: 7px 32px 7px 12px;
+      min-width: 76px;
+      font-size: 14px
+    }
+
+    option {
+      background: var(--card);
+      color: var(--tx)
+    }
+
+    .trow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--ln)
+    }
+
+    .trow:last-of-type {
+      border: 0
+    }
+
+    .trow input {
+      width: 96px;
+      text-align: right;
+      margin: 0
+    }
+
+    .ttl {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--mut)
+    }
+
+    button.b {
+      background: var(--ink);
+      color: var(--inv);
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin: 10px 8px 0 0
+    }
+
+    button.g {
+      background: none;
+      color: var(--tx);
+      border-color: var(--ln)
+    }
+
+    button.g:hover {
+      border-color: var(--ink)
+    }
+
+    button:disabled {
+      opacity: .35;
+      cursor: default
+    }
+
+    .r {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .prog {
+      height: 3px;
+      background: var(--ln);
+      border-radius: 2px;
+      margin: 10px 0 22px
+    }
+
+    .prog i {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+      border-radius: 2px;
+      transition: width .2s
+    }
+
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      margin: 8px 0;
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--tx);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color .12s
+    }
+
+    .opt:hover {
+      border-color: var(--ink)
+    }
+
+    .opt.sel {
+      background: var(--ink);
+      color: var(--inv);
+      border-color: var(--ink)
+    }
+
+    .k {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      border: 1px solid currentColor;
+      opacity: .55;
+      border-radius: 6px;
+      font-size: 12px;
+      display: grid;
+      place-items: center
+    }
+
+    .k.rd {
+      border-radius: 50%
+    }
+
+    .k.rd.on::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor
+    }
+
+    .k.cb {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1
+    }
+
+    .k.cb.on {
+      background: var(--inv);
+      color: var(--ink);
+      border-color: var(--inv)
+    }
+
+    .opt.sel .k {
+      opacity: 1
+    }
+
+    .cn {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      opacity: .5;
+      font-size: 13px
+    }
+
+    .chart {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 16px
+    }
+
+    .lg {
+      flex: 1;
+      min-width: 200px
+    }
+
+    .lg div {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--ln);
+      font-size: 14px
+    }
+
+    .lg div:last-child {
+      border: 0
+    }
+
+    .lg i {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: none
+    }
+
+    .lg b {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums
+    }
+
+    .lg span {
+      color: var(--mut);
+      font-size: 13px;
+      width: 52px;
+      text-align: right;
+      font-variant-numeric: tabular-nums
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 4px;
+      margin-top: 5px
+    }
+
+    .tx {
+      background: var(--soft);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 6px 0;
+      font-size: 14px
+    }
+
+    .nav {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .nav input[type=number] {
+      width: 72px;
+      text-align: center
+    }
+
+    .nav select {
+      flex: 1
+    }
+
+    .nav button {
+      margin: 0
+    }
+
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .foot button {
+      margin: 0
+    }
+
+    .hint {
+      color: var(--mut);
+      font-size: 12px;
+      margin-top: 14px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="w" id="w">
+    <div class="r" style="gap:10px;flex-wrap:nowrap;margin-bottom:14px"><svg width="28" height="28"
+        xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#16181d" />
+        <g stroke="#fff" stroke-width="34" stroke-linecap="round">
+          <path d="M142 130v252M214 130v252M286 130v252M358 130v252" />
+        </g>
+        <path d="M96 322L408 186" stroke="#e0704f" stroke-width="34" stroke-linecap="round" />
+      </svg><b style="letter-spacing:.18em;font-size:12px">TABULA</b><span class="m">Questionnaire tally</span></div>
+    <div class="r" style="flex-wrap:nowrap"><input id="ti" onchange="S.title=this.value;sv()" aria-label="Title"><button
+        class="b g" id="th" onclick="theme()" style="margin:0;white-space:nowrap"
+        aria-label="Switch light or dark mode"></button></div>
+    <div class="sub" id="sub"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="v"></div>
+  </div>
+  <dialog id="dlg">
+    <div class="lab" id="dq"></div>
+    <div class="m" style="margin:6px 0 10px">One answer per line, in the same order as your Google Form. Paste the full
+      list here, including answers nobody picked (like "Other"). Counts you already entered are kept.</div><textarea
+      id="dt" rows="10"></textarea>
+    <div style="margin-top:12px"><button class="b" onclick="dsave()">Save</button><button class="b g"
+        onclick="$('dlg').close()">Cancel</button></div>
+  </dialog>
+  <script>
+    const COL = ['#2f4b7c', '#c8553d', '#e0a458', '#4a7c59', '#7b5ea7', '#3d8fa3', '#b5586f', '#8a9a5b', '#a0785a', '#6b7785', '#d98e73', '#5b8def'];
+    const uid = () => Math.random().toString(36).slice(2, 8);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let S = null; try { S = JSON.parse(localStorage.getItem('rqt') || 'null') } catch (e) { }
+    S = S || { title: 'My Research Questionnaire', q: [], r: [] }; S.t = S.t || {};
+    const sv = () => { try { localStorage.setItem('rqt', JSON.stringify(S)) } catch (e) { } };
+    let _fx = false; S.q.forEach(q => { if (fillScale(q) | fillConsent(q)) _fx = true }); if (_fx) try { localStorage.setItem('rqt', JSON.stringify(S)) } catch (e) { }
+    let tab = S.q.length ? 'enter' : 'setup', qi = 0, ii = 0, cur = null, step = 0;
+    const TABS = [['enter', 'Enter'], ['tally', 'Tally'], ['sum', 'Summary'], ['one', 'Question'], ['ind', 'Individual'], ['setup', 'Questions'], ['data', 'Data']];
+    const TYPES = [['choice', 'Multiple choice (pick one)'], ['check', 'Checkboxes (pick many)'], ['num', 'Number (auto-group into ranges)'], ['text', 'Short answer']];
+    const $ = id => document.getElementById(id);
+    const isDark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) == 'dark';
+    try { const t = localStorage.getItem('rqt_theme'); if (t) document.documentElement.dataset.theme = t } catch (e) { }
+    function theme() { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('rqt_theme', t) } catch (e) { } draw() }
+    /* Google Forms CSV only contains answers someone picked, so a 1-5 scale may arrive as just 2,3,5. Fill the whole scale. */
+    const normT = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^\d+[.)]\s*/, '');
+    function convQ(q, t) {
+      const old = q.type; if (old == t) return;
+      const f = a => {
+        if (!a) return; const v = a[q.id]; if (v === undefined) return;
+        if (t == 'check' && old != 'check') a[q.id] = has(v) ? String(v).split(/,\s+/).filter(Boolean) : [];
+        else if (old == 'check' && t != 'check') a[q.id] = Array.isArray(v) ? v.join(', ') : v
+      };
+      S.r.forEach(r => f(r.a)); f(draft.a); q.type = t
+    }
+    function setMulti(i, on) {
+      const q = S.q[i]; if (!on && S.r.some(r => Array.isArray(r.a[q.id]) && r.a[q.id].length > 1) && !confirm('Some saved responses have more than one answer for this question. Switching to one answer will merge them into one text and they will stop counting. Continue?')) { draw(); return }
+      convQ(q, on ? 'check' : 'choice'); sv(); keep(draw)
+    }
+    function fillConsent(q) {
+      if (q.type != 'choice' || !/agree to participate|voluntarily agree|consent/i.test(q.t || '') || !q.o.length) return false;
+      if (!q.o.every(x => /^yes/i.test(x))) return false; q.o.push('No, I do not agree to participate.'); return true
+    }
+    function fillScale(q) {
+      if (q.type != 'choice' || !q.o.length || !q.o.every(x => /^[1-5]$/.test(String(x).trim()))) return false;
+      const full = ['1', '2', '3', '4', '5']; if (full.every(x => q.o.includes(x)) && q.o.length == 5) return false; q.o = full; return true
+    }
+    const has = v => Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== '');
+    const curR = () => cur ? S.r.find(x => x.id == cur) : null;
+    function go(t) { tab = t; draw(); window.scrollTo(0, 0) }
+    function draw() {
+      saveUI();
+      $('ti').value = S.title; document.title = S.title + ' · Tabula'; $('th').textContent = isDark() ? '☀ Light' : '☾ Dark'; $('w').classList.toggle('wide', tab == 'sum' || tab == 'enter' || tab == 'tally');
+      $('sub').textContent = S.r.length + ' responses · ' + S.q.length + ' questions';
+      $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="${k == tab ? 'on' : ''}" onclick="go('${k}')">${n}</button>`).join('');
+      $('v').innerHTML = ({ setup, enter, tally, sum, one, ind, data })[tab]();
+    }
+    /* ---------- quick add ---------- */
+    function parseQ(t) {
+      return t.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
+        const L = b.split('\n').map(s => s.trim()).filter(Boolean); let q, o = [];
+        if (L.length == 1 && L[0].includes(':')) { const [i, ...r] = L[0].split(':'); q = i.trim(); o = r.join(':').split(/[,;]/).map(s => s.trim()).filter(Boolean) }
+        else if (L.length == 1) { q = L[0] }
+        else { q = L[0].replace(/^\d+[.)]\s*/, ''); o = L.slice(1).map(s => s.replace(/^([-•*]|[a-zA-Z0-9]{1,2}[.)])\s+/, '').trim()).filter(Boolean) }
+        const type = !o.length ? 'text' : /select all|check all|all that apply|choose all|multiple answers/i.test(q) ? 'check' : 'choice';
+        return { id: uid(), t: q, type, o };
+      });
+    }
+    const APPS = ['function exportForm(){', '  var out=[];', '  FormApp.getActiveForm().getItems().forEach(function(it){', '    var t=it.getType(),o=[],ty=null;', '    if(t==FormApp.ItemType.MULTIPLE_CHOICE){ty="choice";o=it.asMultipleChoiceItem().getChoices().map(function(c){return c.getValue()})}', '    else if(t==FormApp.ItemType.LIST){ty="choice";o=it.asListItem().getChoices().map(function(c){return c.getValue()})}', '    else if(t==FormApp.ItemType.CHECKBOX){ty="check";o=it.asCheckboxItem().getChoices().map(function(c){return c.getValue()})}', '    else if(t==FormApp.ItemType.SCALE){ty="choice";var s=it.asScaleItem();for(var i=s.getLowerBound();i<=s.getUpperBound();i++)o.push(String(i))}', '    else if(t==FormApp.ItemType.TEXT||t==FormApp.ItemType.PARAGRAPH_TEXT){ty="text"}', '    if(ty)out.push({t:it.getTitle(),type:ty,o:o});', '  });', '  Logger.log(JSON.stringify(out));', '}'].join('\n');
+    function impStruct() {
+      let a; try { a = JSON.parse($('st').value.trim()) } catch (e) { return alert('That is not valid. Paste the full text printed by the script (it starts with [ and ends with ]).') }
+      if (!Array.isArray(a) || !a.length) return alert('Nothing found in the pasted text.'); let nn = 0, na = 0;
+      a.forEach(x => {
+        if (!x || !x.t) return; const t = String(x.t).replace(/\s+/g, ' ').trim(), o = (x.o || []).map(v => String(v).trim()).filter(Boolean);
+        let q = S.q.find(y => normT(y.t) == normT(t));
+        if (!q) { S.q.push({ id: uid(), t, type: ['choice', 'check', 'text', 'num'].includes(x.type) ? x.type : 'choice', o }); nn++ }
+        else if (q.type == 'choice' || q.type == 'check') {
+          if (x.type == 'choice' || x.type == 'check') convQ(q, x.type); const before = q.o.length; o.forEach(v => { if (!q.o.includes(v)) q.o.push(v) });
+          if (o.length && o.every(v => !isNaN(v)) && q.o.every(v => !isNaN(v))) q.o.sort((p, r) => p - r); na += q.o.length - before
+        }
+      });
+      sv(); draw(); alert('Done. ' + nn + ' new question(s), ' + na + ' missing answer option(s) added. Now import your responses CSV with "Add to current data" if you have not yet.')
+    }
+    function quickAdd() { const a = parseQ($('qa').value); if (!a.length) return alert('Type at least one question first.'); S.q.push(...a); sv(); draw() }
+    /* ---------- import Google Forms CSV ---------- */
+    function csv(t) {
+      const rows = []; let r = [], c = '', q = false;
+      for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (q) { if (ch == '"') { if (t[i + 1] == '"') { c += '"'; i++ } else q = false } else c += ch }
+        else if (ch == '"') q = true; else if (ch == ',') { r.push(c); c = '' }
+        else if (ch == '\n' || ch == '\r') { if (ch == '\r' && t[i + 1] == '\n') i++; r.push(c); rows.push(r); r = []; c = '' } else c += ch
+      }
+      if (c || r.length) { r.push(c); rows.push(r) } return rows.filter(x => x.some(y => y.trim()))
+    }
+    function imp(txt) {
+      const R = csv(txt); if (R.length < 2) return alert('No data found. Use the responses CSV downloaded from Google Forms.');
+      const add = ($('im') || {}).value != 'replace' && S.q.length > 0;
+      if (!add && (S.q.length || S.r.length) && !confirm('This replaces your current questions and responses. Continue?')) return;
+      const H = R[0], D = R.slice(1), base = add ? S.q : [], map = []; let nNew = 0;
+      H.forEach((h, j) => {
+        h = h.trim(); if (!h || /^timestamp$/i.test(h)) return;
+        const ne = D.map(r => (r[j] || '').trim()).filter(Boolean), u = [...new Set(ne)];
+        let q = base.find(x => normT(x.t) == normT(h));
+        if (!q) {
+          const parts = [...new Set(ne.flatMap(x => x.split(/,\s+/)))]; let type = 'text', o = [];
+          if (ne.some(x => /,\s/.test(x)) && parts.length <= 12 && parts.length < u.length) { type = 'check'; o = parts }
+          else if (u.length && u.length <= 30 && (u.length <= 12 || u.length <= ne.length * .3)) { type = 'choice'; o = u; if (o.every(x => x !== '' && !isNaN(x))) o.sort((a, b) => a - b) }
+          q = { id: uid(), t: h, type, o }; base.push(q); nNew++
+        }
+        else if (q.type == 'choice' || q.type == 'check') { (q.type == 'check' ? ne.flatMap(x => x.split(/,\s+/)) : u).forEach(x => { if (!q.o.includes(x)) q.o.push(x) }) }
+        fillScale(q); fillConsent(q); map.push([q, j])
+      });
+      const rs = D.map(r => { const a = {}; map.forEach(([q, j]) => { const x = (r[j] || '').trim(); a[q.id] = q.type == 'check' ? (x ? x.split(/,\s+/) : []) : x }); return { id: uid(), a } });
+      if (add) S.r.push(...rs); else { S.q = base; S.r = rs; S.t = {} }
+      cur = null; ep = 0; sv(); tab = add ? 'sum' : 'setup'; draw();
+      alert(add ? 'Added ' + rs.length + ' responses to your current data.' + (nNew ? ' ' + nNew + ' new question(s) were created.' : '') : 'Imported ' + base.length + ' questions and ' + rs.length + ' responses.\n\nGoogle Forms only exports answers that someone actually picked, so some answers may be missing. Add them under each question (one per line), or use the Edit / add answers button in the Enter tab.');
+    }
+    function fileImp(el) { const f = el.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => imp(fr.result); fr.readAsText(f); el.value = '' }
+    /* ---------- setup ---------- */
+    function setup() {
+      return `<div class="c"><h3>Quick add questions</h3><div class="m" style="margin:4px 0 12px">One block per question, blank line between blocks. First line is the question, next lines are the answers. Or one line like <b>Sex: Male, Female, Prefer not to say</b>. No answers means short answer.</div>
+ <textarea id="qa" rows="8" placeholder="Age\n18-24 years old\n25-34 years old\n\nSex: Male, Female, Prefer not to say\n\nWhat is your course?"></textarea><button class="b" onclick="quickAdd()">Add questions</button></div>
+ <div class="c"><h3>Step 1 · Import form structure (gets ALL answer options)</h3><div class="m" style="margin:4px 0 12px">The Google Forms CSV only contains answers people picked, so unpicked options are missing. This reads every question and every option straight from your form.<br>1. Open your form → ⋮ (top right) → <b>Apps Script</b>. 2. Delete the code, paste the script below, press <b>Run</b> (allow access). 3. Open <b>Execution log</b>, copy the long line starting with <b>[{</b> and paste it here.</div>
+ <textarea rows="4" readonly onclick="this.select()">${esc(APPS)}</textarea><div class="m" style="margin:12px 0 6px">Paste the result here</div><textarea id="st" rows="3"></textarea><button class="b" onclick="impStruct()">Import form structure</button></div>
+ <div class="c"><h3>Step 2 · Import responses from Google Forms</h3><div class="m" style="margin:4px 0 12px">In Google Forms: Responses → ⋮ → Download responses (.csv). Then choose the file here.</div>
+ <select id="im" style="width:auto;margin-bottom:10px"><option value="add">Add to current data</option><option value="replace">Replace everything</option></select><input type="file" accept=".csv,text/csv" onchange="fileImp(this)"><div class="m" style="margin:12px 0 6px">Or paste the CSV text</div><textarea id="ci" rows="3"></textarea><button class="b g" onclick="imp($('ci').value)">Import pasted CSV</button></div>`
+        + S.q.map((q, i) => `<div class="c"><div class="r"><span class="lab">Q${i + 1}</span><input style="flex:1;min-width:150px" value="${esc(q.t)}" placeholder="Question" onchange="S.q[${i}].t=this.value;sv()">
+ <select style="width:auto" onchange="convQ(S.q[${i}],this.value);sv();draw()">${TYPES.map(([v, n]) => `<option value="${v}" ${q.type == v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+ ${q.type != 'text' ? `<div class="m" style="margin:12px 0 6px">${q.type == 'num' ? 'Ranges, one per line (e.g. 18-24, 25-34, 55+). You type the real number when entering.' : 'Answers, one per line'}</div><textarea rows="${Math.max(3, q.o.length + 1)}" onchange="setOpts(${i},this.value)">${esc(q.o.join('\n'))}</textarea>` : ''}
+ <button class="b g" onclick="mv(${i},-1)">↑</button><button class="b g" onclick="mv(${i},1)">↓</button><button class="b g" onclick="if(confirm('Delete this question and its answers?')){S.q.splice(${i},1);sv();draw()}">Delete</button></div>`).join('')
+        + `<button class="b g" onclick="S.q.push({id:uid(),t:'',type:'choice',o:['']});sv();draw()">+ Add one question</button><button class="b" onclick="go('enter')">Start entering responses</button>`;
+    }
+    function setOpts(i, t) {
+      const q = S.q[i], n = [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
+      const rm = q.o.filter(x => !n.includes(x)), ad = n.filter(x => !q.o.includes(x));
+      if (rm.length && rm.length == ad.length) {
+        const m = {}; rm.forEach((x, k) => m[x] = ad[k]);
+        S.r.forEach(r => { const v = r.a[q.id]; if (Array.isArray(v)) r.a[q.id] = v.map(x => m[x] !== undefined ? m[x] : x); else if (m[v] !== undefined) r.a[q.id] = m[v] });
+        const T = S.t[q.id]; if (T) for (const k in m) if (k in T) { T[m[k]] = T[k]; delete T[k] }
+      }
+      q.o = n; sv(); draw()
+    }
+    let dI = 0;
+    function addOpt(i) { dI = i; const q = S.q[i]; $('dq').textContent = 'Q' + (i + 1) + ' · ' + q.t; $('dt').value = q.o.join('\n'); $('dlg').showModal() }
+    function dsave() { setOpts(dI, $('dt').value); $('dlg').close() }
+    function mv(i, d) { const j = i + d; if (j < 0 || j >= S.q.length) return;[S.q[i], S.q[j]] = [S.q[j], S.q[i]]; sv(); draw() }
+    /* ---------- enter: many questions per page, click = recorded instantly ---------- */
+    let ep = 0, ppe = 6, draft = { a: {} };
+    function saveUI() { try { sessionStorage.setItem('rqt_ui', JSON.stringify({ tab, ep, cur, ppe, sp, pp, tp, qi, ii, draft })) } catch (e) { } }
+    function setA(qid, val) { const r = curR() || draft; r.a[qid] = val; sv(); saveUI() }
+    function nAns() { const r = curR() || draft; return S.q.filter(q => has(r.a[q.id])).length }
+    function keep(f) { const y = window.scrollY; f(); window.scrollTo(0, y) }
+    function pick(i, k) {
+      const q = S.q[i], o = q.o[k]; if (o === undefined) return; const r = curR() || draft, v = r.a[q.id];
+      if (q.type == 'check') { const a = Array.isArray(v) ? [...v] : []; const j = a.indexOf(o); j < 0 ? a.push(o) : a.splice(j, 1); setA(q.id, q.o.filter(x => a.includes(x))) }
+      else setA(q.id, v == o ? '' : o);
+      keep(draw);
+    }
+    function addInl(i, el) { const v = el.value.trim(); if (!v) return; const q = S.q[i]; if (!q.o.includes(v)) q.o.push(v); sv(); keep(draw) }
+    function typed(i, el) { setA(S.q[i].id, el.value.trim()); const t = $('ans'); if (t) t.textContent = nAns() + ' of ' + S.q.length + ' answered' }
+    function newR() { cur = null; ep = 0; draw(); window.scrollTo(0, 0) }
+    function addR() {
+      const n = nAns(); if (!n) return alert('Answer at least one question first.');
+      if (n < S.q.length && !confirm('Only ' + n + ' of ' + S.q.length + ' questions answered. Add this response anyway?')) return;
+      S.r.push({ id: uid(), a: draft.a }); draft = { a: {} }; cur = null; ep = 0; sv(); draw(); window.scrollTo(0, 0)
+    }
+    function discard() { const r = curR(); if (!r) { if (!nAns() || !confirm('Clear the answers you entered for this respondent?')) return; draft = { a: {} }; ep = 0; draw(); window.scrollTo(0, 0); return } if (!confirm('Delete this response?')) return; S.r.splice(S.r.indexOf(r), 1); sv(); newR() }
+    function enter() {
+      if (!S.q.length) return '<div class="c">Add your questions first in the Questions tab.</div>';
+      if (cur && !curR()) cur = null;
+      const n = S.q.length, er = curR(), r = er || draft, num = er ? S.r.indexOf(er) + 1 : S.r.length + 1;
+      const per = ppe || n, pages = Math.ceil(n / per); ep = Math.max(0, Math.min(ep, pages - 1));
+      const items = S.q.slice(ep * per, ep * per + per);
+      const pg = `<div class="nav"><button class="b g" onclick="ep--;draw();window.scrollTo(0,0)" ${ep == 0 ? 'disabled' : ''}>‹</button><span class="m">Page ${ep + 1} of ${pages}</span><button class="b g" onclick="ep++;draw();window.scrollTo(0,0)" ${ep >= pages - 1 ? 'disabled' : ''}>›</button></div>`;
+      const nb = ep >= pages - 1 ? (er ? '<button class="b" onclick="newR()">Done editing</button>' : '<button class="b" onclick="addR()">Add response ✓</button>') : '<button class="b" onclick="ep++;draw();window.scrollTo(0,0)">Next page →</button>';
+      const top = `<div class="sticky"><div class="bar2"><div><span class="lab">Respondent #${num}${er ? ' · editing saved response' : ' · not added yet'}</span><div class="m" id="ans">${nAns()} of ${n} answered</div></div>
+  <div class="r"><span class="m">Per page</span><select style="width:auto" onchange="ppe=+this.value;ep=0;draw()">${[2, 4, 6, 9, 12, 0].map(v => `<option value="${v}" ${ppe == v ? 'selected' : ''}>${v || 'All'}</option>`).join('')}</select>${pages > 1 ? pg : ''}</div>
+  <div class="r">${er ? `<button class="b g" onclick="discard()">Delete</button>` : (nAns() ? `<button class="b g" onclick="discard()">Clear</button>` : '')}${nb}</div></div></div>`;
+      const cards = items.map((q, j) => {
+        const i = ep * per + j, v = r ? r.a[q.id] : undefined; let f = '';
+        if (q.type == 'text' || q.type == 'num') f = `<input ${q.type == 'num' ? 'type="number" inputmode="decimal" placeholder="Type the number, e.g. 19"' : 'placeholder="Type the answer"'} value="${esc(v || '')}" onchange="typed(${i},this)">`;
+        else f = q.o.map((o, k) => {
+          const sel = q.type == 'check' ? (v || []).includes(o) : v == o;
+          const c = S.r.filter(x => { const a = x.a[q.id]; return q.type == 'check' ? (a || []).includes(o) : a == o }).length;
+          return `<button class="opt ${sel ? 'sel' : ''}" role="${q.type == 'check' ? 'checkbox' : 'radio'}" aria-checked="${sel ? 'true' : 'false'}" onclick="pick(${i},${k})"><span class="k ${q.type == 'check' ? 'cb' : 'rd'} ${sel ? 'on' : ''}">${q.type == 'check' && sel ? '✓' : ''}</span><span>${esc(o)}</span><span class="cn">${c}</span></button>`
+        }).join('');
+        return `<div class="c qc"><div class="lab">Q${i + 1}${q.type == 'check' ? ' · select all that apply' : ''}</div><h3 style="margin:4px 0 8px">${esc(q.t || 'Untitled')}</h3>${q.type == 'choice' || q.type == 'check' ? `<label class="m" style="display:flex;gap:8px;align-items:center;margin:0 0 4px;cursor:pointer"><input type="checkbox" style="width:16px;height:16px;padding:0;margin:0" ${q.type == 'check' ? 'checked' : ''} onchange="setMulti(${i},this.checked)">Allow more than one answer</label>` : ''}${f}${q.type == 'choice' || q.type == 'check' ? `<div class="r" style="margin-top:8px;flex-wrap:nowrap"><input style="flex:1;min-width:0" placeholder="Missing an answer? Type it and press Enter" onkeydown="if(event.key=='Enter'){event.preventDefault();addInl(${i},this)}"><button class="b g" style="margin:0;font-size:13px;padding:6px 12px" onclick="addInl(${i},this.previousElementSibling)">Add</button></div><button class="b g" style="font-size:13px;padding:6px 12px;margin-top:6px" onclick="addOpt(${i})">Edit / add answers</button>` : ''}</div>`
+      }).join('');
+      return top + `<div class="grid">${cards}</div>` + (pages > 1 ? `<div class="bar2" style="margin-top:14px">${pg}${nb}</div>` : '')
+        + `<div class="hint">Pick the answers for one respondent, go through the pages, then press <b>Add response</b> on the last page. Nothing is counted in the Summary until you do. The number on the right shows how many saved responses chose it.</div>`;
+    }
+    /* ---------- tally: type how many people chose each answer ---------- */
+    let tp = 0;
+    function tTot(q) { const T = (S.t && S.t[q.id]) || {}; if (q.type == 'check') return +T.__n || Math.max(0, ...q.o.map(o => +T[o] || 0)); return q.o.reduce((a, o) => a + (+T[o] || 0), 0) }
+    function tset(i, k, el) { const q = S.q[i], key = k < 0 ? '__n' : q.o[k]; (S.t[q.id] = S.t[q.id] || {})[key] = Math.max(0, Math.floor(+el.value || 0)); sv(); const t = $('tt' + i); if (t) t.textContent = tTot(q) }
+    function tally() {
+      if (!S.q.length) return '<div class="c">Add your questions first in the Questions tab.</div>';
+      const n = S.q.length, per = ppe || n, pages = Math.ceil(n / per); tp = Math.max(0, Math.min(tp, pages - 1));
+      const bar = `<div class="bar2" style="margin:0 0 14px"><div class="r"><span class="m">Per page</span><select style="width:auto" onchange="ppe=+this.value;tp=0;draw()">${[2, 4, 6, 9, 12, 0].map(v => `<option value="${v}" ${ppe == v ? 'selected' : ''}>${v || 'All'}</option>`).join('')}</select></div>
+  <div class="nav"><button class="b g" onclick="tp--;draw();window.scrollTo(0,0)" ${tp == 0 ? 'disabled' : ''}>‹</button><span class="m">Page ${tp + 1} of ${pages}</span><button class="b g" onclick="tp++;draw();window.scrollTo(0,0)" ${tp >= pages - 1 ? 'disabled' : ''}>›</button></div></div>`;
+      const tot = S.q.filter(q => q.type != 'text').map((q, j) => [q, tTot(q) + S.r.filter(r => has(r.a[q.id])).length]);
+      const diff = new Set(tot.map(x => x[1])).size > 1;
+      const cards = S.q.slice(tp * per, tp * per + per).map((q, j) => {
+        const i = tp * per + j, T = S.t[q.id] || {};
+        if (q.type == 'text') return `<div class="c"><div class="lab">Q${i + 1}</div><h3 style="margin:4px 0">${esc(q.t)}</h3><div class="m">Short answers can't be tallied. Add them one by one in the Enter tab.</div></div>`;
+        return `<div class="c"><div class="lab">Q${i + 1}${q.type == 'check' ? ' · select all that apply' : ''}</div><h3 style="margin:4px 0 10px">${esc(q.t || 'Untitled')}</h3>`
+          + q.o.map((o, k) => `<div class="trow"><span>${esc(o)}</span><input type="number" min="0" inputmode="numeric" placeholder="0" value="${T[o] || ''}" onchange="tset(${i},${k},this)"></div>`).join('')
+          + (q.type == 'check' ? `<div class="trow"><span class="m">Total people who answered (optional)</span><input type="number" min="0" inputmode="numeric" placeholder="auto" value="${T.__n || ''}" onchange="tset(${i},-1,this)"></div>` : '')
+          + `<button class="b g" style="font-size:13px;padding:6px 12px;margin-top:10px" onclick="addOpt(${i})">+ Add answer</button>` + `<div class="ttl">Tally total: <b id="tt${i}" style="color:var(--tx)">${tTot(q)}</b></div></div>`
+      }).join('');
+      return `<div class="c" style="margin-top:0"><h3>Count mode</h3><div class="m" style="margin-top:4px">Count the papers first, then type how many people chose each answer. These numbers are added to the Summary on top of any responses entered one by one.</div>
+  ${diff ? `<div class="m" style="margin-top:10px;color:#c8553d">Totals do not match across questions (${tot.map(([q, t], j) => 'Q' + (S.q.indexOf(q) + 1) + '=' + t).join(', ')}). That is fine if some people skipped a question.</div>` : ''}</div>`
+        + bar + `<div class="grid">${cards}</div>` + (pages > 1 ? `<div style="margin-top:14px">${bar}</div>` : '');
+    }
+    /* ---------- charts ---------- */
+    function inR(o, x) {
+      let m;
+      if (m = o.match(/(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)/i)) return x >= +m[1] && x <= +m[2];
+      if (m = o.match(/(\d+(?:\.\d+)?)\s*(?:\+|and above|and over|or more|and up|or older)/i)) return x >= +m[1];
+      if (m = o.match(/(?:below|under|less than|<)\s*(\d+(?:\.\d+)?)/i)) return x < +m[1];
+      return x == parseFloat(o)
+    }
+    function card(q, sm) {
+      const vals = S.r.map(r => r.a[q.id]).filter(has); const T = (S.t && S.t[q.id]) || {}; const n = vals.length + (q.type == 'text' ? 0 : tTot(q));
+      let h = `<div class="c"><h3>${esc(q.t || 'Untitled')}</h3><div class="m">${n} responses</div>`;
+      if (q.type == 'text') { h += `<div class="${sm ? 'scroll' : ''}" style="margin-top:10px">` + vals.slice(0, 300).map(v => `<div class="tx">${esc(v)}</div>`).join('') + `</div>` }
+      else {
+        let o = q.o, cnt; const P = x => n ? (x / n * 100).toFixed(1) : '0.0';
+        if (q.type == 'num') {
+          const nums = vals.map(Number).filter(x => !isNaN(x)); cnt = o.map(r => nums.filter(x => inR(r, x)).length + (+T[r] || 0));
+          const ot = n - cnt.reduce((a, b) => a + b, 0); if (ot > 0) { o = [...o, 'Other / outside ranges']; cnt.push(ot) }
+          if (nums.length) h += `<div class="m" style="margin-top:2px">Mean ${(nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2)} · Min ${Math.min(...nums)} · Max ${Math.max(...nums)}</div>`
+        }
+        else cnt = o.map(x => vals.filter(v => q.type == 'check' ? v.includes(x) : v == x).length + (+T[x] || 0));
+        if (q.type == 'check') h += `<div style="margin-top:14px">` + o.map((x, k) => `<div style="margin:12px 0"><div class="r" style="justify-content:space-between;font-size:14px"><span>${esc(x)}</span><span><b>${cnt[k]}</b> <span class="m">${P(cnt[k])}%</span></span></div><div class="bar" style="width:${n ? cnt[k] / n * 100 : 0}%;background:${COL[k % 12]}"></div></div>`).join('') + `</div>`;
+        else h += `<div class="chart">${donut(cnt, n, sm ? 130 : 180)}<div class="lg">${o.map((x, k) => `<div><i style="background:${COL[k % 12]}"></i>${esc(x)}<b>${cnt[k]}</b><span>${P(cnt[k])}%</span></div>`).join('')}</div></div>`;
+      }
+      if (q.type != 'text') h += `<div><span class="edl" onclick="go('setup')">Missing an answer option? Add it in Questions</span></div>`;
+      return h + '</div>';
+    }
+    function donut(c, n, z = 180) {
+      const R = 88, r = 56, C = 90; let s = '';
+      if (!n) return `<svg width="${z}" height="${z}" viewBox="0 0 180 180"><circle cx="90" cy="90" r="72" fill="none" stroke="var(--ln)" stroke-width="32"/></svg>`;
+      const nz = c.filter(x => x > 0).length; let a = -Math.PI / 2;
+      c.forEach((x, k) => {
+        if (!x) return;
+        if (nz == 1) { s += `<circle cx="${C}" cy="${C}" r="72" fill="none" stroke="${COL[k % 12]}" stroke-width="32"/>`; return }
+        const b = a + x / n * 2 * Math.PI, L = b - a > Math.PI ? 1 : 0, p = (ang, rad) => [C + rad * Math.cos(ang), C + rad * Math.sin(ang)];
+        const [x1, y1] = p(a, R), [x2, y2] = p(b, R), [x3, y3] = p(b, r), [x4, y4] = p(a, r);
+        s += `<path d="M${x1},${y1} A${R},${R} 0 ${L} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${L} 0 ${x4},${y4}Z" fill="${COL[k % 12]}" stroke="var(--card)" stroke-width="2"/>`; a = b
+      });
+      return `<svg width="${z}" height="${z}" viewBox="0 0 180 180">${s}<text x="90" y="88" text-anchor="middle" font-size="26" font-weight="650" fill="var(--tx)">${n}</text><text x="90" y="108" text-anchor="middle" font-size="11" fill="var(--mut)">responses</text></svg>`;
+    }
+    /* ---------- tabs ---------- */
+    let sp = 0, pp = 6;
+    function sum() {
+      if (!S.q.length) return '<div class="c">No questions yet.</div>';
+      const per = pp || S.q.length, pages = Math.ceil(S.q.length / per); sp = Math.max(0, Math.min(sp, pages - 1));
+      const bar = `<div class="r" style="justify-content:space-between;margin:0 0 14px"><div class="r"><span class="m">Questions per page</span><select style="width:auto" onchange="pp=+this.value;sp=0;draw()">${[2, 4, 6, 9, 12, 0].map(v => `<option value="${v}" ${pp == v ? 'selected' : ''}>${v || 'All'}</option>`).join('')}</select></div>
+ <div class="nav"><button class="b g" onclick="sp--;draw();window.scrollTo(0,0)" ${sp == 0 ? 'disabled' : ''}>‹ Prev</button><span class="m">Page ${sp + 1} of ${pages}</span><button class="b g" onclick="sp++;draw();window.scrollTo(0,0)" ${sp >= pages - 1 ? 'disabled' : ''}>Next ›</button></div></div>`;
+      const items = S.q.slice(sp * per, sp * per + per);
+      const tmax = Math.max(0, ...S.q.filter(q => q.type != 'text').map(tTot));
+      const comp = S.r.length ? Math.round(S.r.reduce((a, r) => a + S.q.filter(q => has(r.a[q.id])).length, 0) / (S.r.length * S.q.length) * 100) : 0;
+      const kpi = `<div class="kpi">${[['Entered one by one', S.r.length], ['Tallied', tmax], ['Questions', S.q.length], ['Avg. completion', comp + '%']].map(([a, b]) => `<div class="c"><div class="lab">${a}</div><div class="kv">${b}</div></div>`).join('')}</div>`;
+      return kpi + bar + `<div class="grid sm">` + items.map(q => card(q, true)).join('') + `</div>` + (pages > 1 ? `<div style="margin-top:14px">${bar}</div>` : '');
+    }
+    function one() {
+      if (!S.q.length) return ''; qi = Math.min(qi, S.q.length - 1);
+      return `<div class="c nav"><button class="b g" onclick="qi=Math.max(0,qi-1);draw()">‹</button><select onchange="qi=+this.value;draw()">${S.q.map((q, i) => `<option value="${i}" ${i == qi ? 'selected' : ''}>${i + 1}. ${esc(q.t)}</option>`).join('')}</select><button class="b g" onclick="qi=Math.min(S.q.length-1,qi+1);draw()">›</button></div>` + card(S.q[qi]);
+    }
+    function ind() {
+      const n = S.r.length; if (!n) return '<div class="c">No responses yet.</div>';
+      ii = Math.min(Math.max(ii, 0), n - 1); const r = S.r[ii];
+      return `<div class="c nav"><button class="b g" onclick="ii--;draw()" ${ii == 0 ? 'disabled' : ''}>‹</button><input type="number" min="1" max="${n}" value="${ii + 1}" onchange="ii=(+this.value||1)-1;draw()"><span class="m">of ${n} · ${S.q.filter(q => has(r.a[q.id])).length} of ${S.q.length} answered</span><button class="b g" onclick="ii++;draw()" ${ii == n - 1 ? 'disabled' : ''}>›</button>
+ <span style="flex:1"></span><button class="b g" onclick="cur='${r.id}';ep=0;go('enter')">Edit</button><button class="b g" onclick="if(confirm('Delete response #${ii + 1}?')){S.r.splice(ii,1);sv();draw()}">Delete</button></div>`
+        + S.q.map(q => { const v = r.a[q.id]; return `<div class="c"><h3>${esc(q.t)}</h3><div class="tx" style="margin-top:10px">${has(v) ? esc(Array.isArray(v) ? v.join(', ') : v) : '<span class="m">(no answer)</span>'}</div></div>` }).join('');
+    }
+    function stats(q) {
+      const vals = S.r.map(r => r.a[q.id]).filter(has), T = S.t[q.id] || {}, n = vals.length + tTot(q); let cnt;
+      if (q.type == 'num') { const nums = vals.map(Number).filter(x => !isNaN(x)); cnt = q.o.map(r => nums.filter(x => inR(r, x)).length + (+T[r] || 0)) }
+      else cnt = q.o.map(x => vals.filter(v => q.type == 'check' ? v.includes(x) : v == x).length + (+T[x] || 0));
+      return { o: q.o, cnt, n }
+    }
+    function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: type || 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
+    const q2 = v => '"' + String(v).replace(/"/g, '""') + '"', toCsv = R => R.map(r => r.map(q2).join(',')).join('\n');
+    function dlSummary() { const R = [['Question', 'Answer', 'Count', 'Percent']]; S.q.filter(q => q.type != 'text').forEach(q => { const { o, cnt, n } = stats(q); o.forEach((x, k) => R.push([q.t, x, cnt[k], n ? (cnt[k] / n * 100).toFixed(1) + '%' : '0%'])) }); dl('summary.csv', toCsv(R)) }
+    function dlResp() { dl('responses.csv', toCsv([S.q.map(q => q.t), ...S.r.map(r => S.q.map(q => { const v = r.a[q.id]; return Array.isArray(v) ? v.join(', ') : (v || '') }))])) }
+    function dlJson() { dl('questionnaire-backup.json', JSON.stringify(S), 'application/json') }
+    function data() {
+      const tsv = [S.q.map(q => q.t).join('\t'), ...S.r.map(r => S.q.map(q => { const v = r.a[q.id]; return Array.isArray(v) ? v.join('; ') : (v || '') }).join('\t'))].join('\n');
+      return `<div class="c"><h3>Download</h3><div class="m" style="margin:4px 0 4px">Summary includes tallied counts. Responses include only people entered one by one.</div>
+ <button class="b" onclick="dlSummary()">Summary (.csv)</button><button class="b g" onclick="dlResp()">Responses (.csv)</button><button class="b g" onclick="dlJson()">Full backup (.json)</button><button class="b g" onclick="go('sum');setTimeout(()=>print(),250)">Print / save as PDF</button></div>
+ <div class="c"><h3>Copy to Excel / Google Sheets</h3><div class="m" style="margin:4px 0 10px">Click the box, copy, then paste into a spreadsheet.</div><textarea rows="6" readonly onclick="this.select()">${esc(tsv)}</textarea></div>
+ <div class="c"><h3>Clean up</h3><div class="m" style="margin:4px 0 4px">Accidental clicks in the Enter tab create a response with only 1 or 2 answers. This finds and deletes them.</div><button class="b g" onclick="cleanup()">Delete nearly empty responses</button></div>
+ <div class="c"><h3>Backup &amp; restore</h3><div class="m" style="margin:4px 0 10px">Data is saved in this browser only. Copy this backup text somewhere safe.</div><textarea id="bk" rows="5" onclick="this.select()">${esc(JSON.stringify(S))}</textarea>
+ <button class="b" onclick="restore()">Restore from text above</button><button class="b g" onclick="if(confirm('Delete ALL responses?')){S.r=[];S.t={};cur=null;sv();draw()}">Clear all responses</button></div>`;
+    }
+    function cleanup() { const k = +prompt('Delete responses that answered fewer than how many questions?\n(Example: 3 deletes responses that have only 1 or 2 answers)', '2'); if (!k) return; const bad = S.r.filter(r => S.q.filter(q => has(r.a[q.id])).length < k); if (!bad.length) return alert('No responses found.'); if (!confirm('Delete ' + bad.length + ' response(s) with fewer than ' + k + ' answers?')) return; S.r = S.r.filter(r => !bad.includes(r)); cur = null; sv(); draw() }
+    function restore() { try { const d = JSON.parse($('bk').value); if (!d.q || !d.r) throw 0; S = d; S.t = S.t || {}; cur = null; ep = 0; sv(); draw(); alert('Restored.') } catch (e) { alert('That backup text is not valid.') } }
+    try { history.scrollRestoration = 'manual'; const u = JSON.parse(sessionStorage.getItem('rqt_ui') || 'null'); if (u) { if (u.draft && u.draft.a) draft = u.draft; if (u.tab && S.q.length) tab = u.tab; ep = u.ep || 0; cur = u.cur || null; if (u.ppe != null) ppe = u.ppe; sp = u.sp || 0; pp = u.pp == null ? pp : u.pp; tp = u.tp || 0; qi = u.qi || 0; ii = u.ii || 0 } } catch (e) { }
+    draw();
+  </script>
+</body>
+
+</html>
